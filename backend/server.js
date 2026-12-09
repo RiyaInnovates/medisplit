@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import os from "os";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -15,10 +16,13 @@ const app = express();
 app.set("trust proxy", 1);
 const PORT = Number(process.env.PORT) || 4000;
 
-const DATA_DIR = path.join(__dirname, "data");
+const isServerless = Boolean(process.env.VERCEL);
+const DATA_DIR = isServerless
+  ? path.join(os.tmpdir(), "billledger-data")
+  : path.join(__dirname, "data");
 const AUDITS_FILE = path.join(DATA_DIR, "audits.json");
 const USERS_FILE = path.join(DATA_DIR, "users.json");
-const CAPS_FILE = path.join(DATA_DIR, "nppa_caps.json");
+const CAPS_FILE = path.join(__dirname, "data", "nppa_caps.json");
 const FRONTEND_DIR = path.join(__dirname, "..", "frontend");
 
 app.disable("x-powered-by");
