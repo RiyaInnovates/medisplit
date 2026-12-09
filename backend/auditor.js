@@ -33,30 +33,67 @@ const SAMPLE_BENCHMARK_RATES = [
   { item_key: "gas", ceiling_price_inr: 950 },
 ];
 
-function normalizeCaps(rawCaps) {
-  const list = [];
+function clampNonNegative(val, fallback = 0) {
+  const num = Number(val);
+  return Number.isFinite(num) && num >= 0 ? num : fallback;
+}
+
+function clampPercentage(val, fallback = 0) {
+  const num = Number(val);
+  if (!Number.isFinite(num)) return fallback;
+  return Math.min(100, Math.max(0, num));
+}
+
+function sanitizeLabel(raw, fallback, maxLen = 120) {
+  const cleaned = String(raw ?? "")
+    .replace(/[\u0000-\u001F\u007F]/g, "")
+    .trim();
+  return (cleaned || fallback).slice(0, maxLen);
+}
+
+/**
+ * Normalizes custom + built-in benchmark caps into a deduplicated lookup list
+ * ordered longest-key-first so specific keys match before short substrings.
+ * @param {Array|Object|undefined} rawCaps
+ * @returns {Array<{ item_key: string, ceiling_price_inr: number }>}
+ */
+export function buildNormalizedCaps(rawCaps) {
+  const capMap = new Map();
+
+  for (const entry of SAMPLE_BENCHMARK_RATES) {
+    capMap.set(entry.item_key, entry.ceiling_price_inr);
+  }
+
   if (Array.isArray(rawCaps)) {
     for (const entry of rawCaps) {
-      if (entry && entry.item_key && Number.isFinite(Number(entry.ceiling_price_inr))) {
-        list.push({
-          item_key: String(entry.item_key).toLowerCase().trim(),
-          ceiling_price_inr: Number(entry.ceiling_price_inr),
-        });
+      if (entry && typeof entry.item_key === "string") {
+        const key = entry.item_key.toLowerCase().trim();
+        const price = Number(entry.ceiling_price_inr);
+        if (key && Number.isFinite(price) && price >= 0) {
+          capMap.set(key, price);
+        }
       }
     }
   } else if (rawCaps && typeof rawCaps === "object") {
     for (const [key, val] of Object.entries(rawCaps)) {
-      if (key && Number.isFinite(Number(val))) {
-        list.push({
-          item_key: String(key).toLowerCase().trim(),
-          ceiling_price_inr: Number(val),
-        });
+      const normKey = String(key).toLowerCase().trim();
+      const price = Number(val);
+      if (normKey && Number.isFinite(price) && price >= 0) {
+        capMap.set(normKey, price);
       }
     }
   }
-  return [...list, ...SAMPLE_BENCHMARK_RATES];
+
+  return [...capMap.entries()]
+    .map(([item_key, ceiling_price_inr]) => ({ item_key, ceiling_price_inr }))
+    .sort((a, b) => b.item_key.length - a.item_key.length);
 }
 
+/**
+ * Audits bill line items against reference rates and duplicate entries.
+ * @param {Object} input
+ * @param {Array|Object} [extraCaps]
+ */
 export function auditBill(input = {}, extraCaps) {
   const payload = input && typeof input === "object" ? input : {};
   const {
@@ -69,8 +106,8 @@ export function auditBill(input = {}, extraCaps) {
     nppaCaps,
   } = payload;
 
-  const safeLineItems = Array.isArray(lineItems) ? lineItems : [];
-  const combinedCaps = normalizeCaps(nppaCaps ?? extraCaps);
+  const safeLineItems = Array.isArray(lineItems) ? lineItems.slice(0, 200) : [];
+  const combinedCaps = buildNormalizedCaps(nppaCaps ?? extraCaps);
 
   const seenMap = new Map();
   let grossItemsTotal = 0;
@@ -79,9 +116,9 @@ export function auditBill(input = {}, extraCaps) {
 
   const auditedItems = safeLineItems.map((raw, idx) => {
     const safeRaw = raw && typeof raw === "object" ? raw : {};
-    const name = String(safeRaw.name || `Item ${idx + 1}`).trim();
-    const qty = Math.max(0, Number(safeRaw.qty) || 0);
-    const unitPrice = Math.max(0, Number(safeRaw.unitPrice) || 0);
+    const name = sanitizeLabel(safeRaw.name, `Item ${idx + 1}`, 120);
+    const qty = clampNonNegative(safeRaw.qty, 0);
+    const unitPrice = clampNonNegative(safeRaw.unitPrice, 0);
     const lineTotal = Number((qty * unitPrice).toFixed(2));
     grossItemsTotal += lineTotal;
 
@@ -89,7 +126,7 @@ export function auditBill(input = {}, extraCaps) {
     const flags = [];
     let potentialSaving = 0;
 
-    // 1. Check duplicate charges
+    // 1. Duplicate charge detection
     const dupKey = `${normalizedKey}__${unitPrice}`;
     if (seenMap.has(dupKey)) {
       flags.push(`Charged twice (same as #${seenMap.get(dupKey) + 1})`);
@@ -99,7 +136,7 @@ export function auditBill(input = {}, extraCaps) {
       seenMap.set(dupKey, idx);
     }
 
-    // 2. Check against benchmark / reference rate
+    // 2. Reference rate check
     const matchedCap = combinedCaps.find((c) => normalizedKey.includes(c.item_key));
     let ceilingPrice = null;
     if (matchedCap) {
@@ -109,8 +146,7 @@ export function auditBill(input = {}, extraCaps) {
     }
 
     if (ceilingPrice !== null && unitPrice > ceilingPrice) {
-      const excessPerUnit = unitPrice - ceilingPrice;
-      const overcharge = Number((excessPerUnit * qty).toFixed(2));
+      const overcharge = Number(((unitPrice - ceilingPrice) * qty).toFixed(2));
       flags.push(`Above sample rate (₹${ceilingPrice}/unit)`);
       flaggedOverchargeTotal += overcharge;
       if (!flags.some((f) => f.startsWith("Charged twice"))) {
@@ -130,7 +166,8 @@ export function auditBill(input = {}, extraCaps) {
     };
   });
 
-  const extraFee = Math.max(0, Number(nonPayableDeductionInr) || 0);
+  const extraFee = clampNonNegative(nonPayableDeductionInr, 0);
+  grossItemsTotal = Number(grossItemsTotal.toFixed(2));
   const grossTotal = Number((grossItemsTotal + extraFee).toFixed(2));
   flaggedOverchargeTotal = Number(flaggedOverchargeTotal.toFixed(2));
   duplicateTotal = Number(duplicateTotal.toFixed(2));
@@ -140,12 +177,12 @@ export function auditBill(input = {}, extraCaps) {
   );
 
   const nonPayable = Math.min(grossTotal, extraFee);
-  const afterNonPayable = Math.max(0, grossItemsTotal - totalFlaggedAmount);
+  const afterDeductions = Math.max(0, grossItemsTotal - totalFlaggedAmount);
 
-  const covPct = Math.min(100, Math.max(0, Number(insuranceCoveragePct) || 0)) / 100;
-  const copay = Math.min(100, Math.max(0, Number(copayPct) || 0)) / 100;
+  const covPct = clampPercentage(insuranceCoveragePct, 0) / 100;
+  const copay = clampPercentage(copayPct, 0) / 100;
 
-  const estimatedInsurerShare = Number((afterNonPayable * covPct).toFixed(2));
+  const estimatedInsurerShare = Number((afterDeductions * covPct).toFixed(2));
   const remainingAfterInsurer = Math.max(0, grossTotal - totalFlaggedAmount - estimatedInsurerShare);
   const estimatedPostAuditPatientShare = Number(
     (remainingAfterInsurer * (1 + copay)).toFixed(2)
@@ -154,10 +191,13 @@ export function auditBill(input = {}, extraCaps) {
     Math.max(0, grossTotal - estimatedInsurerShare).toFixed(2)
   );
 
+  const provider = sanitizeLabel(hospitalName, "Billing Team", 120);
+  const payer = sanitizeLabel(patientName, "Payer", 120);
   const flaggedLines = auditedItems.filter((i) => i.flags.length > 0);
+
   const disputeDraft = buildSimpleMessage({
-    hospitalName: hospitalName || "Billing Team",
-    patientName: patientName || "Payer",
+    hospitalName: provider,
+    patientName: payer,
     grossTotal,
     totalFlaggedAmount,
     flaggedLines,

@@ -1,4 +1,4 @@
-const API_URL = "http://localhost:4000";
+const API_URL = "";
 const TOKEN_KEY = "billledger_auth_token";
 const GUEST_DISMISSED_KEY = "billledger_guest_ok";
 const LANG_KEY = "billledger_lang";
@@ -289,7 +289,7 @@ function initFullPageFloaters() {
   ];
 
   const count = 26;
-  container.innerHTML = "";
+  const fragment = document.createDocumentFragment();
 
   for (let i = 0; i < count; i++) {
     const sprite = sprites[i % sprites.length];
@@ -320,8 +320,10 @@ function initFullPageFloaters() {
     el.style.setProperty("--dx2", `${dx2}px`);
     el.style.setProperty("--dy2", `${dy2}px`);
 
-    container.appendChild(el);
+    fragment.appendChild(el);
   }
+
+  container.replaceChildren(fragment);
 }
 
 function lockDashboardFor3DIntro() {
@@ -387,6 +389,12 @@ function revealDashboardAfter3DIntro() {
 }
 
 function play3DOpening() {
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reducedMotion) {
+    revealDashboardAfter3DIntro();
+    return;
+  }
+
   lockDashboardFor3DIntro();
 
   setTimeout(() => {
@@ -549,6 +557,18 @@ faqModal?.addEventListener("click", (e) => {
 document.getElementById("closeFeedbackBtn")?.addEventListener("click", () => feedbackModal?.classList.add("hidden"));
 feedbackModal?.addEventListener("click", (e) => {
   if (e.target === feedbackModal) feedbackModal.classList.add("hidden");
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  closeSlideMenu();
+  billTypeModal?.classList.add("hidden");
+  hubModal?.classList.add("hidden");
+  faqModal?.classList.add("hidden");
+  feedbackModal?.classList.add("hidden");
+  if (authModal && !authModal.classList.contains("hidden")) {
+    closeAuthModalAsGuest();
+  }
 });
 
 document.getElementById("feedbackForm")?.addEventListener("submit", (e) => {
@@ -766,6 +786,16 @@ function escapeHtml(str) {
     .replaceAll('"', "&quot;");
 }
 
+function syncRowAccessibilityLabels() {
+  itemsListEl.querySelectorAll(".item-row").forEach((row, index) => {
+    const num = index + 1;
+    row.querySelector(".item-name")?.setAttribute("aria-label", `Item ${num} name`);
+    row.querySelector(".item-qty")?.setAttribute("aria-label", `Item ${num} quantity`);
+    row.querySelector(".item-price")?.setAttribute("aria-label", `Item ${num} unit price in rupees`);
+    row.querySelector(".btn-del-row")?.setAttribute("aria-label", `Remove item ${num}`);
+  });
+}
+
 function createItemRow(item = { name: "", qty: 1, unitPrice: "" }) {
   const row = document.createElement("div");
   row.className = "item-row";
@@ -775,8 +805,12 @@ function createItemRow(item = { name: "", qty: 1, unitPrice: "" }) {
     <input type="number" class="item-price" min="0" step="0.5" placeholder="Price (₹)" value="${item.unitPrice}" />
     <button type="button" class="btn-del-row" title="Remove">✕</button>
   `;
-  row.querySelector(".btn-del-row").addEventListener("click", () => row.remove());
+  row.querySelector(".btn-del-row").addEventListener("click", () => {
+    row.remove();
+    syncRowAccessibilityLabels();
+  });
   itemsListEl.appendChild(row);
+  syncRowAccessibilityLabels();
 }
 
 function resetBlankForm() {
@@ -841,6 +875,10 @@ document.querySelectorAll(".cat-pill").forEach((pill) => {
 
 function animateNumber(el, target) {
   const safeTarget = Number(target) || 0;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    el.textContent = `₹${Math.round(safeTarget).toLocaleString("en-IN")}`;
+    return;
+  }
   const duration = 650;
   const start = performance.now();
   function frame(now) {
@@ -926,7 +964,7 @@ async function loadSavedAudits() {
       item.innerHTML = `
         <div class="vault-top">
           <span>${escapeHtml(rec.patientName)}</span>
-          <button type="button" class="vault-del" title="Delete">✕</button>
+          <button type="button" class="vault-del" aria-label="Delete saved bill for ${escapeHtml(rec.patientName)}" title="Delete">✕</button>
         </div>
         <div class="vault-sub">${escapeHtml(rec.hospitalName)} • ${time}</div>
         <div class="vault-sub">Bill: <b>₹${Number(rec.report?.summary?.grossTotal || 0).toLocaleString("en-IN")}</b> • Extra Found: <b>₹${Number(rec.report?.summary?.totalFlaggedAmount || 0).toLocaleString("en-IN")}</b></div>

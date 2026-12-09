@@ -1,71 +1,37 @@
-# BillLedger
+# BillLedger — Smart Bill Audit & Cost Split Engine
 
-BillLedger is a full-stack bill-auditing and cost-splitting web application built with a Node.js/Express backend and a responsive HTML, CSS, and JavaScript frontend. It helps users compare billed item rates against benchmark/reference prices, spot overcharges, calculate per-person or insurance/co-pay splits, save audit history, and switch between English (`EN`) and Hindi (`हिन्दी`).
+BillLedger is a full-stack web application that scans hospital, utility, telecom, and household bills to flag duplicate charges, detect line items priced above reference rates, and calculate clear insurance/co-pay or shared splits.
 
-## Key Features
+---
 
-- **Startup 3D Flow:** Full-screen 3D rotating cube intro followed by a 3D zoom-in bill prism transition into the login/guest modal and main dashboard.
-- **Rate Comparison & Overcharge Detection:** Compares billed line-item rates against reference/benchmark prices (`refRate` / `ceilingPrice`) across categories (`hospital`, `electricity`, `telecom`, `household`) to highlight extra charges and potential savings.
-- **Cost Split & Coverage Breakdown:** Calculates shared splits, insurance coverage, co-pay percentages, and estimated user share, with a copyable summary/dispute note.
-- **Bilingual UI (`EN` / `हिन्दी`):** Toggle key interface labels and category text between English and Hindi.
-- **Dark & Light Themes:** High-contrast dark and light mode styling with WCAG-conscious readability.
-- **Authentication & Saved History:** Supports account registration/login, guest sessions, and saving/loading/deleting past bill audits via REST endpoints.
+## Features
+
+- **Multi-Category Bill Auditing:** Supports Hospital & Medical, Electricity & Water, Mobile & Broadband, and Rent, Groceries & Plans.
+- **Duplicate & Reference Rate Checks:** Flags repeated identical line items and compares unit prices against normalized benchmark caps.
+- **Insurance & Shared Split Calculator:** Computes insurer/co-payer share, co-pay adjustments, non-covered deductions, and net out-of-pocket cost.
+- **Bilingual & Theme Support:** Instant English / हिन्दी toggle and Dark / Light mode switcher.
+- **Interactive 3D UI & Visual Breakdown:** 3D cube intro animation, interactive KPI summary, savings ring chart, stacked cost bar, and copyable dispute/summary note.
+- **Saved Bills Vault:** User authentication (Sign In / Create Account) and guest vault history to reload or delete past audits.
+- **Security Hardening:** Configured with `helmet` security headers, `express-rate-limit` throttling, salted `scrypt` password hashing, and strict input validation.
+
+---
 
 ## Project Structure
 
 ```text
-.
-├── server.js          # Express server, rate comparison logic, auth & audit endpoints
-├── index.html         # Main UI layout, 3D intro/zoom elements, modals & audit table
-├── styles.css         # Dark/light theme tokens, 3D animations & responsive layout
-├── app.js             # Frontend state, 3D intro/zoom triggers, UI rendering & API calls
-├── data/              # Local JSON storage (created automatically on first run)
-├── .env               # Environment variables (optional, e.g., PORT)
+medisplit/
+├── backend/
+│   ├── data/                # Local JSON data storage (ignored by Git)
+│   ├── tests/
+│   │   └── auditor.test.js  # Unit tests using Node's built-in test runner
+│   ├── auditor.js           # Reference cap normalization, audit & split logic
+│   ├── server.js            # Express API server & static frontend host
+│   └── package.json
+├── frontend/
+│   ├── index.html           # Accessible semantic UI, modals & drawer
+│   ├── styles.css           # Dark/Light themes, 3D animations & responsive layout
+│   └── app.js               # Client state, i18n, charts & API integration
+├── .env                     # Local environment variables (ignored by Git)
 ├── .gitignore
+├── vercel.json              # Vercel serverless & static rewrite rules
 └── README.md
-```
-
-## Getting Started
-
-### Prerequisites
-
-- **Node.js** (v18+ recommended) and **npm** installed on your machine. *(Python is not required.)*
-
-### Installation & Run
-
-1. Open a terminal in the project folder.
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-3. *(Optional)* Create a `.env` file if you want to set a custom port:
-   ```env
-   PORT=4000
-   ```
-4. Start the server:
-   ```bash
-   npm start
-   ```
-   *(Or run `node server.js` directly.)*
-
-5. Open the app in your browser at the URL shown in the terminal (default `http://localhost:4000` or `http://localhost:3000` depending on your `PORT` configuration).
-
-### Windows PowerShell Note
-
-If PowerShell blocks `npm.ps1` due to execution policy restrictions, run:
-
-```powershell
-Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
-```
-
-Or run commands inside **Command Prompt (`cmd.exe`)**.
-
-## API Endpoints
-
-- `GET /api/health` — Health check
-- `POST /api/auth/register` — Register a new user account
-- `POST /api/auth/login` — Sign in an existing user
-- `GET /api/auth/me` — Verify active session token
-- `POST /api/audit` — Audit bill line items against benchmark rates and optionally save to history
-- `GET /api/audits` — Fetch saved audits for the current user or guest session
-- `DELETE /api/audits/:id` — Delete a saved audit record

@@ -36,7 +36,7 @@
 
   <!-- Slide-Out Navigation Drawer -->
   <div id="slideMenuBackdrop" class="drawer-backdrop hidden"></div>
-  <aside id="slideMenuDrawer" class="slide-drawer" aria-label="Navigation Menu">
+  <aside id="slideMenuDrawer" class="slide-drawer" role="dialog" aria-modal="true" aria-labelledby="drawerUserName" aria-label="Navigation Menu">
     <div class="drawer-header">
       <div>
         <strong id="drawerUserName">Guest User</strong>
@@ -44,7 +44,7 @@
       </div>
       <button id="closeSlideMenuBtn" type="button" class="icon-btn" aria-label="Close Menu">✕</button>
     </div>
-    <nav class="drawer-nav">
+    <nav class="drawer-nav" aria-label="Primary Sections">
       <button type="button" class="drawer-link" data-nav="type">📂 Bill Type</button>
       <button type="button" class="drawer-link" data-nav="history">🕒 Saved Bills (<span id="drawerSavedCount">0</span>)</button>
       <button type="button" class="drawer-link" data-nav="profile">👤 Profile</button>
@@ -63,7 +63,7 @@
       <div class="topbar-left">
         <button id="openSlideMenuBtn" type="button" class="icon-btn" aria-label="Open Menu">☰</button>
         <div class="brand-wrap">
-          <div class="brand-logo">₹</div>
+          <div class="brand-logo" aria-hidden="true">₹</div>
           <div>
             <div class="brand-name">BillLedger</div>
             <div class="brand-sub">Smart Bill Audit &amp; Split</div>
@@ -72,8 +72,8 @@
       </div>
 
       <div class="topbar-right">
-        <div id="serverBadge" class="server-badge">
-          <span class="dot"></span>
+        <div id="serverBadge" class="server-badge" role="status" aria-live="polite">
+          <span class="dot" aria-hidden="true"></span>
           <span id="serverText">Checking...</span>
         </div>
         <button id="langToggleBtn" type="button" class="pill-btn">हिन्दी</button>
@@ -85,7 +85,7 @@
     </header>
 
     <!-- Category Pills Bar -->
-    <section class="category-bar card-3d">
+    <nav class="category-bar card-3d" aria-label="Bill Categories">
       <div class="cat-pills">
         <button type="button" class="cat-pill active" data-category="hospital">🏥 Hospital &amp; Medical</button>
         <button type="button" class="cat-pill" data-category="electricity">⚡ Electricity &amp; Water</button>
@@ -93,12 +93,12 @@
         <button type="button" class="cat-pill" data-category="household">🛒 Rent, Groceries &amp; Plans</button>
       </div>
       <p id="categorySummaryText" class="category-summary"></p>
-    </section>
+    </nav>
 
     <div class="workspace-grid">
       <!-- Main Audit Form Column -->
       <main class="main-col">
-        <section class="hero-banner card-3d">
+        <section class="hero-banner card-3d" aria-labelledby="bannerHeadline">
           <div id="bannerEyebrow" class="eyebrow">3D Bill Scanner • Hospital &amp; Medical</div>
           <h1 id="bannerHeadline">Don't overpay your hospital bill.</h1>
           <p id="bannerSubtext">Enter your bill details and line items below to catch double charges, inflated rates, and see your real share.</p>
@@ -107,7 +107,7 @@
         </section>
 
         <!-- Step 1 -->
-        <section class="step-card card-3d enter-3d">
+        <section class="step-card card-3d enter-3d" aria-labelledby="step1Title">
           <div class="step-header">
             <span class="step-num">1</span>
             <h2 id="step1Title">Who is this bill for?</h2>
@@ -125,7 +125,7 @@
         </section>
 
         <!-- Step 2 -->
-        <section class="step-card card-3d enter-3d">
+        <section class="step-card card-3d enter-3d" aria-labelledby="step2Title">
           <div class="step-header">
             <span class="step-num">2</span>
             <h2 id="step2Title">Coverage or Cost Split</h2>
@@ -158,7 +158,7 @@
         </section>
 
         <!-- Step 3 -->
-        <section class="step-card card-3d enter-3d">
+        <section class="step-card card-3d enter-3d" aria-labelledby="step3Title">
           <div class="step-header space-between">
             <div class="step-title-inline">
               <span class="step-num">3</span>
@@ -167,7 +167,7 @@
             <button id="addRowBtn" type="button" class="btn-secondary">+ Add Another Item</button>
           </div>
 
-          <div id="itemsList" class="items-list"></div>
+          <div id="itemsList" class="items-list" aria-label="Bill line items"></div>
           <p id="errorMsg" class="error-text" role="alert"></p>
 
           <button id="auditBtn" type="button" class="btn-cta full-width">
@@ -176,10 +176,10 @@
         </section>
 
         <!-- Audit Results Section -->
-        <section id="resultsSection" class="results-section card-3d hidden">
+        <section id="resultsSection" class="results-section card-3d hidden" aria-label="Audit Results">
           <div class="results-top">
             <h2>Audit Summary</h2>
-            <span id="savedToast" class="saved-toast"></span>
+            <span id="savedToast" class="saved-toast" role="status" aria-live="polite"></span>
           </div>
 
           <div class="kpi-grid">
@@ -203,7 +203,7 @@
 
           <div class="visual-breakdown">
             <div class="ring-box">
-              <svg viewBox="0 0 120 120" class="ring-svg">
+              <svg viewBox="0 0 120 120" class="ring-svg" aria-hidden="true">
                 <circle cx="60" cy="60" r="50" class="ring-track"></circle>
                 <circle id="savingsRing" cx="60" cy="60" r="50" class="ring-fill" stroke-dasharray="314" stroke-dashoffset="314"></circle>
               </svg>
@@ -231,14 +231,14 @@
             <table class="audit-table">
               <thead>
                 <tr>
-                  <th>#</th>
-                  <th>Item</th>
-                  <th>Qty</th>
-                  <th>Rate</th>
-                  <th>Ref Rate</th>
-                  <th>Total</th>
-                  <th>Savings</th>
-                  <th>Status</th>
+                  <th scope="col">#</th>
+                  <th scope="col">Item</th>
+                  <th scope="col">Qty</th>
+                  <th scope="col">Rate</th>
+                  <th scope="col">Ref Rate</th>
+                  <th scope="col">Total</th>
+                  <th scope="col">Savings</th>
+                  <th scope="col">Status</th>
                 </tr>
               </thead>
               <tbody id="auditTbody"></tbody>
@@ -249,23 +249,24 @@
             <div class="draft-header">
               <h3>Summary / Dispute Note</h3>
               <div class="copy-wrap">
-                <span id="copyStatus" class="copy-status"></span>
+                <span id="copyStatus" class="copy-status" role="status" aria-live="polite"></span>
                 <button id="copyDraftBtn" type="button" class="btn-secondary">Copy</button>
               </div>
             </div>
+            <label for="draftBox" class="sr-only">Audit Summary Note</label>
             <textarea id="draftBox" rows="6" readonly></textarea>
           </div>
         </section>
       </main>
 
       <!-- Side History Vault Column -->
-      <aside class="side-col">
+      <aside class="side-col" aria-label="Saved Bills and Reference Guide">
         <section id="historyPanel" class="card-3d enter-3d">
           <div class="side-header">
             <h3>Saved Bills</h3>
             <div class="side-actions">
               <span id="savedCount" class="count-pill">0</span>
-              <button id="refreshHistoryBtn" type="button" class="icon-btn" title="Refresh">↻</button>
+              <button id="refreshHistoryBtn" type="button" class="icon-btn" aria-label="Refresh Saved Bills" title="Refresh">↻</button>
             </div>
           </div>
           <div id="historyList" class="history-list"></div>
@@ -281,11 +282,11 @@
   </div>
 
   <!-- Auth Modal -->
-  <div id="authModal" class="modal-backdrop hidden">
+  <div id="authModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="authTitle">
     <div class="modal-card card-3d">
       <div class="modal-top">
         <h2 id="authTitle">Sign in to BillLedger</h2>
-        <button id="closeAuthBtn" type="button" class="icon-btn">✕</button>
+        <button id="closeAuthBtn" type="button" class="icon-btn" aria-label="Close Sign In Modal">✕</button>
       </div>
       <div class="auth-tabs">
         <button id="tabLogin" type="button" class="auth-tab active">Sign In</button>
@@ -310,7 +311,7 @@
           <li id="critLower">At least 1 lowercase letter</li>
           <li id="critNum">At least 1 number</li>
         </ul>
-        <p id="authError" class="error-text"></p>
+        <p id="authError" class="error-text" role="alert"></p>
         <button id="authSubmitBtn" type="submit" class="btn-primary full-width">Sign In</button>
         <button id="guestContinueBtn" type="button" class="btn-secondary full-width">Continue as Guest</button>
       </form>
@@ -318,14 +319,14 @@
   </div>
 
   <!-- Bill Type Modal -->
-  <div id="billTypeModal" class="modal-backdrop hidden">
+  <div id="billTypeModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="billTypeModalTitle">
     <div class="modal-card card-3d">
       <div class="modal-top">
         <div>
           <span id="billTypeEyebrow" class="eyebrow">Categories</span>
           <h2 id="billTypeModalTitle">Select Bill Type</h2>
         </div>
-        <button id="closeBillTypeBtn" type="button" class="icon-btn">✕</button>
+        <button id="closeBillTypeBtn" type="button" class="icon-btn" aria-label="Close Bill Type Modal">✕</button>
       </div>
       <div class="modal-cat-grid">
         <button type="button" class="cat-pill" data-category="hospital">🏥 Hospital &amp; Medical</button>
@@ -337,11 +338,11 @@
   </div>
 
   <!-- Hub Modal (History / Profile) -->
-  <div id="hubModal" class="modal-backdrop hidden">
+  <div id="hubModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="hubModalTitle">
     <div class="modal-card card-3d">
       <div class="modal-top">
         <h2 id="hubModalTitle">Profile</h2>
-        <button id="closeHubModalBtn" type="button" class="icon-btn">✕</button>
+        <button id="closeHubModalBtn" type="button" class="icon-btn" aria-label="Close Hub Modal">✕</button>
       </div>
       <div class="hub-tabs">
         <button type="button" class="hub-tab active" data-hub="profile">Profile</button>
@@ -378,11 +379,11 @@
   </div>
 
   <!-- FAQ Modal -->
-  <div id="faqModal" class="modal-backdrop hidden">
+  <div id="faqModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="faqModalTitle">
     <div class="modal-card card-3d">
       <div class="modal-top">
-        <h2>Frequently Asked Questions</h2>
-        <button id="closeFaqBtn" type="button" class="icon-btn">✕</button>
+        <h2 id="faqModalTitle">Frequently Asked Questions</h2>
+        <button id="closeFaqBtn" type="button" class="icon-btn" aria-label="Close FAQ Modal">✕</button>
       </div>
       <div class="faq-list">
         <p><strong>How is Extra Found calculated?</strong> Any billed unit price above the reference rate or any repeated item entry adds to potential savings.</p>
@@ -392,18 +393,18 @@
   </div>
 
   <!-- Feedback Modal -->
-  <div id="feedbackModal" class="modal-backdrop hidden">
+  <div id="feedbackModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="feedbackModalTitle">
     <div class="modal-card card-3d">
       <div class="modal-top">
-        <h2>Send Feedback</h2>
-        <button id="closeFeedbackBtn" type="button" class="icon-btn">✕</button>
+        <h2 id="feedbackModalTitle">Send Feedback</h2>
+        <button id="closeFeedbackBtn" type="button" class="icon-btn" aria-label="Close Feedback Modal">✕</button>
       </div>
       <form id="feedbackForm" class="modal-form">
         <div class="field-group">
           <label for="feedbackMessage">Your Note</label>
           <textarea id="feedbackMessage" rows="4" required placeholder="Share suggestions or rate issues..."></textarea>
         </div>
-        <p id="feedbackStatus" class="saved-toast"></p>
+        <p id="feedbackStatus" class="saved-toast" role="status" aria-live="polite"></p>
         <button type="submit" class="btn-primary full-width">Submit Feedback</button>
       </form>
     </div>

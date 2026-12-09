@@ -1,15 +1,18 @@
+import crypto from "crypto";
 import express from "express";
 import cors from "cors";
+import helmet from "helmet";
+import rateLimit from "express-rate-limit";
 import path from "path";
 import fs from "fs/promises";
 import { fileURLToPath } from "url";
-import { auditBill } from "./auditor.js";
+import { auditBill, buildNormalizedCaps } from "./auditor.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
-const PORT = process.env.PORT || 4000;
+const PORT = Number(process.env.PORT) || 4000;
 
 const DATA_DIR = path.join(__dirname, "data");
 const AUDITS_FILE = path.join(DATA_DIR, "audits.json");
@@ -17,14 +20,74 @@ const USERS_FILE = path.join(DATA_DIR, "users.json");
 const CAPS_FILE = path.join(DATA_DIR, "nppa_caps.json");
 const FRONTEND_DIR = path.join(__dirname, "..", "frontend");
 
-app.use(cors());
-app.use(express.json());
+app.disable("x-powered-by");
+app.use(
+  helmet({
+    contentSecurityPolicy: false,
+  })
+);
+
+const allowedOrigins = (process.env.ALLOWED_ORIGINS || "")
+  .split(",")
+  .map((s) => s.trim())
+  .filter(Boolean);
+
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error("Origin not allowed by CORS"));
+    },
+  })
+);
+
+app.use(express.json({ limit: "250kb" }));
+
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 120,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: { error: "Too many requests. Please try again shortly.", code: "RATE_LIMITED" },
+});
+
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 25,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: { error: "Too many authentication attempts. Try again in 15 minutes.", code: "AUTH_RATE_LIMITED" },
+});
+
+app.use("/api", apiLimiter);
+app.use("/api/auth", authLimiter);
 app.use(express.static(FRONTEND_DIR));
+
+function hashPassword(password, salt = crypto.randomBytes(16).toString("hex")) {
+  const hash = crypto.scryptSync(String(password), salt, 64).toString("hex");
+  return `${salt}:${hash}`;
+}
+
+function verifyPassword(password, storedHash) {
+  if (typeof storedHash !== "string" || !storedHash.includes(":")) return false;
+  const [salt, keyHex] = storedHash.split(":");
+  const keyBuf = Buffer.from(keyHex, "hex");
+  const derivedBuf = crypto.scryptSync(String(password), salt, 64);
+  if (keyBuf.length !== derivedBuf.length) return false;
+  return crypto.timingSafeEqual(keyBuf, derivedBuf);
+}
+
+function isValidEmail(email) {
+  return typeof email === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+}
 
 async function readJsonSafe(filePath, fallback) {
   try {
     const raw = await fs.readFile(filePath, "utf8");
-    return JSON.parse(raw);
+    const parsed = JSON.parse(raw);
+    return parsed ?? fallback;
   } catch {
     return fallback;
   }
@@ -35,15 +98,20 @@ async function writeJsonSafe(filePath, data) {
   await fs.writeFile(filePath, JSON.stringify(data, null, 2), "utf8");
 }
 
-function normalizeCapsArray(rawCaps) {
-  if (Array.isArray(rawCaps)) return rawCaps;
-  if (rawCaps && typeof rawCaps === "object") {
-    return Object.entries(rawCaps).map(([item_key, ceiling_price_inr]) => ({
-      item_key,
-      ceiling_price_inr: Number(ceiling_price_inr),
-    }));
-  }
-  return [];
+function sanitizeUser(user) {
+  return {
+    id: String(user.id),
+    name: String(user.name),
+    email: String(user.email),
+  };
+}
+
+function getUserIdFromAuthHeader(req) {
+  const auth = req.headers.authorization || "";
+  const token = auth.replace(/^Bearer\s+/i, "").trim();
+  if (!token.startsWith("token_")) return null;
+  const id = token.slice("token_".length).trim();
+  return id.length > 0 ? id : null;
 }
 
 app.get("/api/health", (_req, res) => {
@@ -51,102 +119,156 @@ app.get("/api/health", (_req, res) => {
 });
 
 app.post("/api/auth/register", async (req, res) => {
-  const { name, email, password } = req.body || {};
-  if (!name || !email || !password) {
-    return res.status(400).json({ error: "Name, email, and password are required." });
-  }
-  const users = await readJsonSafe(USERS_FILE, []);
-  if (users.some((u) => u.email.toLowerCase() === String(email).toLowerCase())) {
-    return res.status(409).json({ error: "An account with this email already exists." });
-  }
-  const newUser = {
-    id: String(Date.now()),
-    name: String(name).trim(),
-    email: String(email).trim(),
-    password: String(password),
-  };
-  users.push(newUser);
-  await writeJsonSafe(USERS_FILE, users);
+  try {
+    const { name, email, password } = req.body || {};
+    const cleanName = String(name || "").trim();
+    const cleanEmail = String(email || "").trim().toLowerCase();
+    const rawPassword = String(password || "");
 
-  const safeUser = { id: newUser.id, name: newUser.name, email: newUser.email };
-  res.json({ token: `token_${newUser.id}`, user: safeUser });
+    if (!cleanName || cleanName.length > 100) {
+      return res.status(400).json({ error: "Valid name (1-100 chars) is required.", code: "INVALID_NAME" });
+    }
+    if (!isValidEmail(cleanEmail) || cleanEmail.length > 160) {
+      return res.status(400).json({ error: "Valid email address is required.", code: "INVALID_EMAIL" });
+    }
+    if (
+      rawPassword.length < 8 ||
+      rawPassword.length > 128 ||
+      !/[A-Z]/.test(rawPassword) ||
+      !/[a-z]/.test(rawPassword) ||
+      !/[0-9]/.test(rawPassword)
+    ) {
+      return res.status(400).json({
+        error: "Password must be 8+ chars with uppercase, lowercase, and a number.",
+        code: "WEAK_PASSWORD",
+      });
+    }
+
+    const users = await readJsonSafe(USERS_FILE, []);
+    if (users.some((u) => String(u.email).toLowerCase() === cleanEmail)) {
+      return res.status(409).json({ error: "An account with this email already exists.", code: "EMAIL_EXISTS" });
+    }
+
+    const newUser = {
+      id: crypto.randomUUID(),
+      name: cleanName,
+      email: cleanEmail,
+      passwordHash: hashPassword(rawPassword),
+    };
+    users.push(newUser);
+    await writeJsonSafe(USERS_FILE, users);
+
+    res.status(201).json({ token: `token_${newUser.id}`, user: sanitizeUser(newUser) });
+  } catch (err) {
+    res.status(500).json({ error: err.message || "Registration failed", code: "REGISTER_ERROR" });
+  }
 });
 
 app.post("/api/auth/login", async (req, res) => {
-  const { email, password } = req.body || {};
-  const users = await readJsonSafe(USERS_FILE, []);
-  const found = users.find(
-    (u) => u.email.toLowerCase() === String(email || "").toLowerCase() && u.password === password
-  );
-  if (!found) {
-    return res.status(401).json({ error: "Invalid email or password." });
+  try {
+    const { email, password } = req.body || {};
+    const cleanEmail = String(email || "").trim().toLowerCase();
+    const rawPassword = String(password || "");
+
+    if (!cleanEmail || !rawPassword) {
+      return res.status(400).json({ error: "Email and password are required.", code: "MISSING_CREDENTIALS" });
+    }
+
+    const users = await readJsonSafe(USERS_FILE, []);
+    const found = users.find((u) => String(u.email).toLowerCase() === cleanEmail);
+
+    if (!found || !verifyPassword(rawPassword, found.passwordHash)) {
+      return res.status(401).json({ error: "Invalid email or password.", code: "INVALID_CREDENTIALS" });
+    }
+
+    res.json({ token: `token_${found.id}`, user: sanitizeUser(found) });
+  } catch (err) {
+    res.status(500).json({ error: err.message || "Login failed", code: "LOGIN_ERROR" });
   }
-  const safeUser = { id: found.id, name: found.name, email: found.email };
-  res.json({ token: `token_${found.id}`, user: safeUser });
 });
 
 app.get("/api/auth/me", async (req, res) => {
-  const auth = req.headers.authorization || "";
-  const token = auth.replace(/^Bearer\s+/i, "").trim();
-  if (!token.startsWith("token_")) {
-    return res.status(401).json({ error: "Not authenticated" });
+  const userId = getUserIdFromAuthHeader(req);
+  if (!userId) {
+    return res.status(401).json({ error: "Not authenticated", code: "UNAUTHENTICATED" });
   }
-  const userId = token.replace("token_", "");
   const users = await readJsonSafe(USERS_FILE, []);
-  const found = users.find((u) => u.id === userId);
+  const found = users.find((u) => String(u.id) === userId);
   if (!found) {
-    return res.status(401).json({ error: "Session expired" });
+    return res.status(401).json({ error: "Session expired", code: "SESSION_EXPIRED" });
   }
-  res.json({ user: { id: found.id, name: found.name, email: found.email } });
+  res.json({ user: sanitizeUser(found) });
 });
 
-app.get("/api/audits", async (_req, res) => {
+app.get("/api/audits", async (req, res) => {
+  const userId = getUserIdFromAuthHeader(req) || "guest";
   const audits = await readJsonSafe(AUDITS_FILE, []);
-  res.json({ audits });
+  const scoped = audits.filter((a) => (a.ownerId || "guest") === userId);
+  res.json({ audits: scoped });
 });
 
 app.post("/api/audit", async (req, res) => {
   try {
-    const rawCaps = await readJsonSafe(CAPS_FILE, []);
-    const nppaCaps = normalizeCapsArray(rawCaps);
-    const body = req.body || {};
+    const body = req.body && typeof req.body === "object" ? req.body : {};
+    if (!Array.isArray(body.lineItems) || body.lineItems.length === 0) {
+      return res.status(400).json({ error: "At least one line item is required.", code: "EMPTY_LINE_ITEMS" });
+    }
 
+    const rawCaps = await readJsonSafe(CAPS_FILE, []);
+    const nppaCaps = buildNormalizedCaps(rawCaps);
     const report = auditBill({ ...body, nppaCaps });
 
-    if (body?.saveToHistory) {
+    if (body.saveToHistory) {
+      const userId = getUserIdFromAuthHeader(req) || "guest";
       const audits = await readJsonSafe(AUDITS_FILE, []);
       const record = {
-        id: String(Date.now()),
+        id: crypto.randomUUID(),
+        ownerId: userId,
         createdAt: new Date().toISOString(),
-        hospitalName: String(body.hospitalName || "Bill").trim() || "Bill",
-        patientName: String(body.patientName || "User").trim() || "User",
-        nonPayableDeductionInr: Number(body.nonPayableDeductionInr) || 0,
-        insuranceCoveragePct: Number(body.insuranceCoveragePct) || 0,
-        copayPct: Number(body.copayPct) || 0,
-        lineItems: body.lineItems || [],
+        hospitalName: String(body.hospitalName || "Bill").trim().slice(0, 120) || "Bill",
+        patientName: String(body.patientName || "User").trim().slice(0, 120) || "User",
+        nonPayableDeductionInr: Math.max(0, Number(body.nonPayableDeductionInr) || 0),
+        insuranceCoveragePct: Math.min(100, Math.max(0, Number(body.insuranceCoveragePct) || 0)),
+        copayPct: Math.min(100, Math.max(0, Number(body.copayPct) || 0)),
+        lineItems: body.lineItems.slice(0, 200),
         report,
       };
       audits.unshift(record);
-      await writeJsonSafe(AUDITS_FILE, audits);
+      await writeJsonSafe(AUDITS_FILE, audits.slice(0, 500));
     }
 
     res.json(report);
   } catch (err) {
-    res.status(500).json({ error: err.message || "Audit failed" });
+    res.status(500).json({ error: err.message || "Audit failed", code: "AUDIT_ERROR" });
   }
 });
 
 app.delete("/api/audits/:id", async (req, res) => {
+  const id = String(req.params.id || "").trim();
+  if (!id) {
+    return res.status(400).json({ error: "Audit ID is required.", code: "MISSING_ID" });
+  }
+  const userId = getUserIdFromAuthHeader(req) || "guest";
   const audits = await readJsonSafe(AUDITS_FILE, []);
-  const filtered = audits.filter((a) => String(a.id) !== String(req.params.id));
+  const filtered = audits.filter(
+    (a) => !(String(a.id) === id && (a.ownerId || "guest") === userId)
+  );
   await writeJsonSafe(AUDITS_FILE, filtered);
   res.json({ ok: true });
+});
+
+app.use("/api", (_req, res) => {
+  res.status(404).json({ error: "API endpoint not found", code: "NOT_FOUND" });
 });
 
 app.get("/{*splat}", (_req, res) => {
   res.sendFile(path.join(FRONTEND_DIR, "index.html"));
 });
 
-app.listen(PORT, () => {
-  console.log(`BillLedger server running at http://localhost:${PORT}`);
-});
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`BillLedger server running at http://localhost:${PORT}`);
+  });
+}
+
+export default app;
