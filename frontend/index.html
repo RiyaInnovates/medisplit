@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BillLedger • 3D Bill Audit &amp; Split</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="floatingBg" class="floating-bg" aria-hidden="true"></div>
+
+  <!-- 3D Cube Intro Curtain -->
+  <div id="introCurtain" class="intro-curtain" aria-hidden="true">
+    <div class="cube-stage">
+      <div class="cube-3d">
+        <div class="cube-face face-front">₹</div>
+        <div class="cube-face face-back">🧾</div>
+        <div class="cube-face face-right">⚡</div>
+        <div class="cube-face face-left">🏥</div>
+        <div class="cube-face face-top">✓</div>
+        <div class="cube-face face-bottom">⚖️</div>
+      </div>
+    </div>
+    <p id="introTagline" class="intro-tagline">Spot overcharges &amp; split hospital, utility &amp; everyday bills</p>
+  </div>
+
+  <!-- Post-Cube 3D Zoom-In Transition Stage -->
+  <div id="postCubeZoom3D" class="post-cube-zoom-stage" aria-hidden="true">
+    <div class="zoom-3d-prism">
+      <div class="zoom-prism-core">
+        <div class="zoom-prism-badge">BillLedger 3D</div>
+        <div class="zoom-prism-sub">Rate &amp; Split Engine</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide-Out Navigation Drawer -->
+  <div id="slideMenuBackdrop" class="drawer-backdrop hidden"></div>
+  <aside id="slideMenuDrawer" class="slide-drawer" aria-label="Navigation Menu">
+    <div class="drawer-header">
+      <div>
+        <strong id="drawerUserName">Guest User</strong>
+        <div id="drawerUserEmail" class="drawer-sub">Not signed in</div>
+      </div>
+      <button id="closeSlideMenuBtn" type="button" class="icon-btn" aria-label="Close Menu">✕</button>
+    </div>
+    <nav class="drawer-nav">
+      <button type="button" class="drawer-link" data-nav="type">📂 Bill Type</button>
+      <button type="button" class="drawer-link" data-nav="history">🕒 Saved Bills (<span id="drawerSavedCount">0</span>)</button>
+      <button type="button" class="drawer-link" data-nav="profile">👤 Profile</button>
+      <button type="button" class="drawer-link" data-nav="faq">❓ FAQ</button>
+      <button type="button" class="drawer-link" data-nav="feedback">💬 Feedback</button>
+    </nav>
+    <div class="drawer-footer">
+      <button id="drawerAuthTrigger" type="button" class="btn-primary full-width">Sign In / Register</button>
+      <button id="drawerLogoutBtn" type="button" class="btn-secondary full-width hidden">Sign Out</button>
+    </div>
+  </aside>
+
+  <!-- Main App Shell -->
+  <div class="app-shell">
+    <header class="topbar card-3d">
+      <div class="topbar-left">
+        <button id="openSlideMenuBtn" type="button" class="icon-btn" aria-label="Open Menu">☰</button>
+        <div class="brand-wrap">
+          <div class="brand-logo">₹</div>
+          <div>
+            <div class="brand-name">BillLedger</div>
+            <div class="brand-sub">Smart Bill Audit &amp; Split</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div id="serverBadge" class="server-badge">
+          <span class="dot"></span>
+          <span id="serverText">Checking...</span>
+        </div>
+        <button id="langToggleBtn" type="button" class="pill-btn">हिन्दी</button>
+        <button id="themeToggleBtn" type="button" class="icon-btn" aria-label="Toggle Theme">☀️</button>
+        <span id="userChip" class="user-chip hidden"></span>
+        <button id="openAuthBtn" type="button" class="pill-btn accent">Sign In</button>
+        <button id="logoutBtn" type="button" class="pill-btn hidden">Logout</button>
+      </div>
+    </header>
+
+    <!-- Category Pills Bar -->
+    <section class="category-bar card-3d">
+      <div class="cat-pills">
+        <button type="button" class="cat-pill active" data-category="hospital">🏥 Hospital &amp; Medical</button>
+        <button type="button" class="cat-pill" data-category="electricity">⚡ Electricity &amp; Water</button>
+        <button type="button" class="cat-pill" data-category="telecom">📶 Mobile &amp; Broadband</button>
+        <button type="button" class="cat-pill" data-category="household">🛒 Rent, Groceries &amp; Plans</button>
+      </div>
+      <p id="categorySummaryText" class="category-summary"></p>
+    </section>
+
+    <div class="workspace-grid">
+      <!-- Main Audit Form Column -->
+      <main class="main-col">
+        <section class="hero-banner card-3d">
+          <div id="bannerEyebrow" class="eyebrow">3D Bill Scanner • Hospital &amp; Medical</div>
+          <h1 id="bannerHeadline">Don't overpay your hospital bill.</h1>
+          <p id="bannerSubtext">Enter your bill details and line items below to catch double charges, inflated rates, and see your real share.</p>
+          <div id="presetGroup" class="preset-group"></div>
+          <div id="capPills" class="cap-pills"></div>
+        </section>
+
+        <!-- Step 1 -->
+        <section class="step-card card-3d enter-3d">
+          <div class="step-header">
+            <span class="step-num">1</span>
+            <h2 id="step1Title">Who is this bill for?</h2>
+          </div>
+          <div class="grid-2">
+            <div class="field-group">
+              <label id="providerLabel" for="hospitalName">Hospital Name</label>
+              <input id="hospitalName" type="text" placeholder="Enter hospital name" />
+            </div>
+            <div class="field-group">
+              <label id="payerLabel" for="patientName">Patient Name</label>
+              <input id="patientName" type="text" placeholder="Enter patient name" />
+            </div>
+          </div>
+        </section>
+
+        <!-- Step 2 -->
+        <section class="step-card card-3d enter-3d">
+          <div class="step-header">
+            <span class="step-num">2</span>
+            <h2 id="step2Title">Coverage or Cost Split</h2>
+          </div>
+          <div class="grid-3">
+            <div class="field-group">
+              <div class="label-row">
+                <label id="coveredLabel" for="insurancePct">How much insurance pays</label>
+                <span id="insurancePctVal" class="val-badge">0%</span>
+              </div>
+              <input id="insurancePct" type="range" min="0" max="100" value="0" />
+              <small id="coveredHint" class="hint-text">Usually 80%–100% on standard health plans</small>
+            </div>
+
+            <div class="field-group">
+              <div class="label-row">
+                <label id="copayLabel" for="copayPct">Your fixed share (Co-pay)</label>
+                <span id="copayPctVal" class="val-badge">0%</span>
+              </div>
+              <input id="copayPct" type="range" min="0" max="100" value="0" />
+              <small id="copayHint" class="hint-text">Set to 0% if your policy has no co-pay</small>
+            </div>
+
+            <div class="field-group">
+              <label id="extraFeeLabel" for="nonPayableInr">Non-covered items (₹)</label>
+              <input id="nonPayableInr" type="number" min="0" step="1" value="0" />
+              <small id="extraFeeHint" class="hint-text">Gloves, admission kits, or food charges</small>
+            </div>
+          </div>
+        </section>
+
+        <!-- Step 3 -->
+        <section class="step-card card-3d enter-3d">
+          <div class="step-header space-between">
+            <div class="step-title-inline">
+              <span class="step-num">3</span>
+              <h2 id="step3Title">Bill Line Items</h2>
+            </div>
+            <button id="addRowBtn" type="button" class="btn-secondary">+ Add Another Item</button>
+          </div>
+
+          <div id="itemsList" class="items-list"></div>
+          <p id="errorMsg" class="error-text" role="alert"></p>
+
+          <button id="auditBtn" type="button" class="btn-cta full-width">
+            <span>Check Bill &amp; Calculate Savings</span>
+          </button>
+        </section>
+
+        <!-- Audit Results Section -->
+        <section id="resultsSection" class="results-section card-3d hidden">
+          <div class="results-top">
+            <h2>Audit Summary</h2>
+            <span id="savedToast" class="saved-toast"></span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <span class="kpi-label">Gross Total</span>
+              <strong id="kpiGross" class="kpi-val">₹0</strong>
+            </div>
+            <div class="kpi-card highlight-warn">
+              <span class="kpi-label">Extra Found</span>
+              <strong id="kpiFlagged" class="kpi-val">₹0</strong>
+            </div>
+            <div class="kpi-card highlight-info">
+              <span class="kpi-label">Covered / Shared</span>
+              <strong id="kpiInsurer" class="kpi-val">₹0</strong>
+            </div>
+            <div class="kpi-card highlight-ok">
+              <span class="kpi-label">Your Share</span>
+              <strong id="kpiPatient" class="kpi-val">₹0</strong>
+            </div>
+          </div>
+
+          <div class="visual-breakdown">
+            <div class="ring-box">
+              <svg viewBox="0 0 120 120" class="ring-svg">
+                <circle cx="60" cy="60" r="50" class="ring-track"></circle>
+                <circle id="savingsRing" cx="60" cy="60" r="50" class="ring-fill" stroke-dasharray="314" stroke-dashoffset="314"></circle>
+              </svg>
+              <div class="ring-center">
+                <strong id="savingsPctText">0%</strong>
+                <span>Extra</span>
+              </div>
+            </div>
+
+            <div class="bar-box">
+              <div class="bar-labels">
+                <span id="insurerBarLabel">Covered/Shared: ₹0</span>
+                <span id="flaggedBarLabel">Extra Found: ₹0</span>
+                <span id="patientBarLabel">Your Share: ₹0</span>
+              </div>
+              <div class="stacked-bar">
+                <div id="barInsurer" class="seg-insurer"></div>
+                <div id="barFlagged" class="seg-flagged"></div>
+                <div id="barPatient" class="seg-patient"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="audit-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Item</th>
+                  <th>Qty</th>
+                  <th>Rate</th>
+                  <th>Ref Rate</th>
+                  <th>Total</th>
+                  <th>Savings</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="auditTbody"></tbody>
+            </table>
+          </div>
+
+          <div class="draft-box">
+            <div class="draft-header">
+              <h3>Summary / Dispute Note</h3>
+              <div class="copy-wrap">
+                <span id="copyStatus" class="copy-status"></span>
+                <button id="copyDraftBtn" type="button" class="btn-secondary">Copy</button>
+              </div>
+            </div>
+            <textarea id="draftBox" rows="6" readonly></textarea>
+          </div>
+        </section>
+      </main>
+
+      <!-- Side History Vault Column -->
+      <aside class="side-col">
+        <section id="historyPanel" class="card-3d enter-3d">
+          <div class="side-header">
+            <h3>Saved Bills</h3>
+            <div class="side-actions">
+              <span id="savedCount" class="count-pill">0</span>
+              <button id="refreshHistoryBtn" type="button" class="icon-btn" title="Refresh">↻</button>
+            </div>
+          </div>
+          <div id="historyList" class="history-list"></div>
+        </section>
+
+        <section class="card-3d enter-3d info-card">
+          <h3>How Rate Checks Work</h3>
+          <p id="detailRefText" class="muted-text"></p>
+          <p id="detailSplitText" class="muted-text"></p>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Auth Modal -->
+  <div id="authModal" class="modal-backdrop hidden">
+    <div class="modal-card card-3d">
+      <div class="modal-top">
+        <h2 id="authTitle">Sign in to BillLedger</h2>
+        <button id="closeAuthBtn" type="button" class="icon-btn">✕</button>
+      </div>
+      <div class="auth-tabs">
+        <button id="tabLogin" type="button" class="auth-tab active">Sign In</button>
+        <button id="tabRegister" type="button" class="auth-tab">Create Account</button>
+      </div>
+      <form id="authForm" class="modal-form">
+        <div id="nameFieldWrap" class="field-group hidden">
+          <label for="authName">Full Name</label>
+          <input id="authName" type="text" placeholder="Enter your name" />
+        </div>
+        <div class="field-group">
+          <label for="authEmail">Email</label>
+          <input id="authEmail" type="email" required placeholder="you@example.com" />
+        </div>
+        <div class="field-group">
+          <label for="authPassword">Password</label>
+          <input id="authPassword" type="password" required placeholder="••••••••" />
+        </div>
+        <ul id="passwordCriteria" class="criteria-list hidden">
+          <li id="critLen">At least 8 characters</li>
+          <li id="critUpper">At least 1 uppercase letter</li>
+          <li id="critLower">At least 1 lowercase letter</li>
+          <li id="critNum">At least 1 number</li>
+        </ul>
+        <p id="authError" class="error-text"></p>
+        <button id="authSubmitBtn" type="submit" class="btn-primary full-width">Sign In</button>
+        <button id="guestContinueBtn" type="button" class="btn-secondary full-width">Continue as Guest</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Bill Type Modal -->
+  <div id="billTypeModal" class="modal-backdrop hidden">
+    <div class="modal-card card-3d">
+      <div class="modal-top">
+        <div>
+          <span id="billTypeEyebrow" class="eyebrow">Categories</span>
+          <h2 id="billTypeModalTitle">Select Bill Type</h2>
+        </div>
+        <button id="closeBillTypeBtn" type="button" class="icon-btn">✕</button>
+      </div>
+      <div class="modal-cat-grid">
+        <button type="button" class="cat-pill" data-category="hospital">🏥 Hospital &amp; Medical</button>
+        <button type="button" class="cat-pill" data-category="electricity">⚡ Electricity &amp; Water</button>
+        <button type="button" class="cat-pill" data-category="telecom">📶 Mobile &amp; Broadband</button>
+        <button type="button" class="cat-pill" data-category="household">🛒 Rent, Groceries &amp; Plans</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hub Modal (History / Profile) -->
+  <div id="hubModal" class="modal-backdrop hidden">
+    <div class="modal-card card-3d">
+      <div class="modal-top">
+        <h2 id="hubModalTitle">Profile</h2>
+        <button id="closeHubModalBtn" type="button" class="icon-btn">✕</button>
+      </div>
+      <div class="hub-tabs">
+        <button type="button" class="hub-tab active" data-hub="profile">Profile</button>
+        <button type="button" class="hub-tab" data-hub="history">History (<span id="hubHistoryCount">0</span>)</button>
+        <button type="button" class="hub-tab" data-hub="type">Type</button>
+        <button type="button" class="hub-tab" data-hub="details">Details</button>
+      </div>
+
+      <div id="hubPanelProfile" class="hub-panel">
+        <p><strong>Status:</strong> <span id="profileStatusText">Guest Session</span></p>
+        <p><strong>Name:</strong> <span id="profileNameText">Guest User</span></p>
+        <p><strong>Email:</strong> <span id="profileEmailText">Not signed in</span></p>
+        <button id="hubAuthActionBtn" type="button" class="btn-primary full-width">Sign In / Create Account</button>
+      </div>
+
+      <div id="hubPanelHistory" class="hub-panel hidden">
+        <div id="hubHistoryPreview"></div>
+        <button id="hubOpenHistoryBtn" type="button" class="btn-secondary full-width">Jump to Saved Bills</button>
+      </div>
+
+      <div id="hubPanelType" class="hub-panel hidden">
+        <div class="modal-cat-grid">
+          <button type="button" class="cat-pill" data-category="hospital">🏥 Hospital &amp; Medical</button>
+          <button type="button" class="cat-pill" data-category="electricity">⚡ Electricity &amp; Water</button>
+          <button type="button" class="cat-pill" data-category="telecom">📶 Mobile &amp; Broadband</button>
+          <button type="button" class="cat-pill" data-category="household">🛒 Rent, Groceries &amp; Plans</button>
+        </div>
+      </div>
+
+      <div id="hubPanelDetails" class="hub-panel hidden">
+        <p class="muted-text">Line items are compared per unit against reference rates, and repeated identical entries are flagged as duplicates.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- FAQ Modal -->
+  <div id="faqModal" class="modal-backdrop hidden">
+    <div class="modal-card card-3d">
+      <div class="modal-top">
+        <h2>Frequently Asked Questions</h2>
+        <button id="closeFaqBtn" type="button" class="icon-btn">✕</button>
+      </div>
+      <div class="faq-list">
+        <p><strong>How is Extra Found calculated?</strong> Any billed unit price above the reference rate or any repeated item entry adds to potential savings.</p>
+        <p><strong>Can I switch languages?</strong> Yes, click the <strong>हिन्दी / EN</strong> button in the top bar anytime.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Feedback Modal -->
+  <div id="feedbackModal" class="modal-backdrop hidden">
+    <div class="modal-card card-3d">
+      <div class="modal-top">
+        <h2>Send Feedback</h2>
+        <button id="closeFeedbackBtn" type="button" class="icon-btn">✕</button>
+      </div>
+      <form id="feedbackForm" class="modal-form">
+        <div class="field-group">
+          <label for="feedbackMessage">Your Note</label>
+          <textarea id="feedbackMessage" rows="4" required placeholder="Share suggestions or rate issues..."></textarea>
+        </div>
+        <p id="feedbackStatus" class="saved-toast"></p>
+        <button type="submit" class="btn-primary full-width">Submit Feedback</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

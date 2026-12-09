@@ -1,0 +1,71 @@
+# BillLedger
+
+BillLedger is a full-stack bill-auditing and cost-splitting web application built with a Node.js/Express backend and a responsive HTML, CSS, and JavaScript frontend. It helps users compare billed item rates against benchmark/reference prices, spot overcharges, calculate per-person or insurance/co-pay splits, save audit history, and switch between English (`EN`) and Hindi (`हिन्दी`).
+
+## Key Features
+
+- **Startup 3D Flow:** Full-screen 3D rotating cube intro followed by a 3D zoom-in bill prism transition into the login/guest modal and main dashboard.
+- **Rate Comparison & Overcharge Detection:** Compares billed line-item rates against reference/benchmark prices (`refRate` / `ceilingPrice`) across categories (`hospital`, `electricity`, `telecom`, `household`) to highlight extra charges and potential savings.
+- **Cost Split & Coverage Breakdown:** Calculates shared splits, insurance coverage, co-pay percentages, and estimated user share, with a copyable summary/dispute note.
+- **Bilingual UI (`EN` / `हिन्दी`):** Toggle key interface labels and category text between English and Hindi.
+- **Dark & Light Themes:** High-contrast dark and light mode styling with WCAG-conscious readability.
+- **Authentication & Saved History:** Supports account registration/login, guest sessions, and saving/loading/deleting past bill audits via REST endpoints.
+
+## Project Structure
+
+```text
+.
+├── server.js          # Express server, rate comparison logic, auth & audit endpoints
+├── index.html         # Main UI layout, 3D intro/zoom elements, modals & audit table
+├── styles.css         # Dark/light theme tokens, 3D animations & responsive layout
+├── app.js             # Frontend state, 3D intro/zoom triggers, UI rendering & API calls
+├── data/              # Local JSON storage (created automatically on first run)
+├── .env               # Environment variables (optional, e.g., PORT)
+├── .gitignore
+└── README.md
+```
+
+## Getting Started
+
+### Prerequisites
+
+- **Node.js** (v18+ recommended) and **npm** installed on your machine. *(Python is not required.)*
+
+### Installation & Run
+
+1. Open a terminal in the project folder.
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
+3. *(Optional)* Create a `.env` file if you want to set a custom port:
+   ```env
+   PORT=4000
+   ```
+4. Start the server:
+   ```bash
+   npm start
+   ```
+   *(Or run `node server.js` directly.)*
+
+5. Open the app in your browser at the URL shown in the terminal (default `http://localhost:4000` or `http://localhost:3000` depending on your `PORT` configuration).
+
+### Windows PowerShell Note
+
+If PowerShell blocks `npm.ps1` due to execution policy restrictions, run:
+
+```powershell
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+```
+
+Or run commands inside **Command Prompt (`cmd.exe`)**.
+
+## API Endpoints
+
+- `GET /api/health` — Health check
+- `POST /api/auth/register` — Register a new user account
+- `POST /api/auth/login` — Sign in an existing user
+- `GET /api/auth/me` — Verify active session token
+- `POST /api/audit` — Audit bill line items against benchmark rates and optionally save to history
+- `GET /api/audits` — Fetch saved audits for the current user or guest session
+- `DELETE /api/audits/:id` — Delete a saved audit record
