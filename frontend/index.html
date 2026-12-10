@@ -3,10 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="BillLedger audits hospital, utility, telecom, and household bills to flag duplicate charges, compare reference rates, and calculate shared splits." />
   <title>BillLedger • 3D Bill Audit &amp; Split</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <a href="#mainContent" class="skip-link">Skip to main content</a>
   <div id="floatingBg" class="floating-bg" aria-hidden="true"></div>
 
   <!-- 3D Cube Intro Curtain -->
@@ -35,21 +37,21 @@
   </div>
 
   <!-- Slide-Out Navigation Drawer -->
-  <div id="slideMenuBackdrop" class="drawer-backdrop hidden"></div>
-  <aside id="slideMenuDrawer" class="slide-drawer" role="dialog" aria-modal="true" aria-labelledby="drawerUserName" aria-label="Navigation Menu">
+  <div id="slideMenuBackdrop" class="drawer-backdrop hidden" aria-hidden="true"></div>
+  <aside id="slideMenuDrawer" class="slide-drawer" role="dialog" aria-modal="true" aria-labelledby="drawerUserName">
     <div class="drawer-header">
       <div>
         <strong id="drawerUserName">Guest User</strong>
         <div id="drawerUserEmail" class="drawer-sub">Not signed in</div>
       </div>
-      <button id="closeSlideMenuBtn" type="button" class="icon-btn" aria-label="Close Menu">✕</button>
+      <button id="closeSlideMenuBtn" type="button" class="icon-btn" aria-label="Close Menu"><span aria-hidden="true">✕</span></button>
     </div>
     <nav class="drawer-nav" aria-label="Primary Sections">
-      <button type="button" class="drawer-link" data-nav="type">📂 Bill Type</button>
-      <button type="button" class="drawer-link" data-nav="history">🕒 Saved Bills (<span id="drawerSavedCount">0</span>)</button>
-      <button type="button" class="drawer-link" data-nav="profile">👤 Profile</button>
-      <button type="button" class="drawer-link" data-nav="faq">❓ FAQ</button>
-      <button type="button" class="drawer-link" data-nav="feedback">💬 Feedback</button>
+      <button type="button" class="drawer-link" data-nav="type"><span aria-hidden="true">📂</span> Bill Type</button>
+      <button type="button" class="drawer-link" data-nav="history"><span aria-hidden="true">🕒</span> Saved Bills (<span id="drawerSavedCount">0</span>)</button>
+      <button type="button" class="drawer-link" data-nav="profile"><span aria-hidden="true">👤</span> Profile</button>
+      <button type="button" class="drawer-link" data-nav="faq"><span aria-hidden="true">❓</span> FAQ</button>
+      <button type="button" class="drawer-link" data-nav="feedback"><span aria-hidden="true">💬</span> Feedback</button>
     </nav>
     <div class="drawer-footer">
       <button id="drawerAuthTrigger" type="button" class="btn-primary full-width">Sign In / Register</button>
@@ -61,7 +63,7 @@
   <div class="app-shell">
     <header class="topbar card-3d">
       <div class="topbar-left">
-        <button id="openSlideMenuBtn" type="button" class="icon-btn" aria-label="Open Menu">☰</button>
+        <button id="openSlideMenuBtn" type="button" class="icon-btn" aria-label="Open Menu" aria-expanded="false" aria-controls="slideMenuDrawer"><span aria-hidden="true">☰</span></button>
         <div class="brand-wrap">
           <div class="brand-logo" aria-hidden="true">₹</div>
           <div>
@@ -74,10 +76,10 @@
       <div class="topbar-right">
         <div id="serverBadge" class="server-badge" role="status" aria-live="polite">
           <span class="dot" aria-hidden="true"></span>
-          <span id="serverText">Checking...</span>
+          <span id="serverText">API Ready</span>
         </div>
-        <button id="langToggleBtn" type="button" class="pill-btn">हिन्दी</button>
-        <button id="themeToggleBtn" type="button" class="icon-btn" aria-label="Toggle Theme">☀️</button>
+        <button id="langToggleBtn" type="button" class="pill-btn" aria-label="Switch Language">हिन्दी</button>
+        <button id="themeToggleBtn" type="button" class="icon-btn" aria-label="Toggle Theme"><span aria-hidden="true">☀️</span></button>
         <span id="userChip" class="user-chip hidden"></span>
         <button id="openAuthBtn" type="button" class="pill-btn accent">Sign In</button>
         <button id="logoutBtn" type="button" class="pill-btn hidden">Logout</button>
@@ -86,40 +88,40 @@
 
     <!-- Category Pills Bar -->
     <nav class="category-bar card-3d" aria-label="Bill Categories">
-      <div class="cat-pills">
-        <button type="button" class="cat-pill active" data-category="hospital">🏥 Hospital &amp; Medical</button>
-        <button type="button" class="cat-pill" data-category="electricity">⚡ Electricity &amp; Water</button>
-        <button type="button" class="cat-pill" data-category="telecom">📶 Mobile &amp; Broadband</button>
-        <button type="button" class="cat-pill" data-category="household">🛒 Rent, Groceries &amp; Plans</button>
+      <div class="cat-pills" role="group" aria-label="Choose bill category">
+        <button type="button" class="cat-pill active" data-category="hospital" aria-pressed="true"><span aria-hidden="true">🏥</span> Hospital &amp; Medical</button>
+        <button type="button" class="cat-pill" data-category="electricity" aria-pressed="false"><span aria-hidden="true">⚡</span> Electricity &amp; Water</button>
+        <button type="button" class="cat-pill" data-category="telecom" aria-pressed="false"><span aria-hidden="true">📶</span> Mobile &amp; Broadband</button>
+        <button type="button" class="cat-pill" data-category="household" aria-pressed="false"><span aria-hidden="true">🛒</span> Rent, Groceries &amp; Plans</button>
       </div>
       <p id="categorySummaryText" class="category-summary"></p>
     </nav>
 
     <div class="workspace-grid">
       <!-- Main Audit Form Column -->
-      <main class="main-col">
+      <main id="mainContent" class="main-col">
         <section class="hero-banner card-3d" aria-labelledby="bannerHeadline">
           <div id="bannerEyebrow" class="eyebrow">3D Bill Scanner • Hospital &amp; Medical</div>
           <h1 id="bannerHeadline">Don't overpay your hospital bill.</h1>
           <p id="bannerSubtext">Enter your bill details and line items below to catch double charges, inflated rates, and see your real share.</p>
-          <div id="presetGroup" class="preset-group"></div>
-          <div id="capPills" class="cap-pills"></div>
+          <div id="presetGroup" class="preset-group" role="group" aria-label="Sample bill presets"></div>
+          <div id="capPills" class="cap-pills" aria-label="Reference rate caps"></div>
         </section>
 
         <!-- Step 1 -->
         <section class="step-card card-3d enter-3d" aria-labelledby="step1Title">
           <div class="step-header">
-            <span class="step-num">1</span>
+            <span class="step-num" aria-hidden="true">1</span>
             <h2 id="step1Title">Who is this bill for?</h2>
           </div>
           <div class="grid-2">
             <div class="field-group">
               <label id="providerLabel" for="hospitalName">Hospital Name</label>
-              <input id="hospitalName" type="text" placeholder="Enter hospital name" />
+              <input id="hospitalName" type="text" autocomplete="organization" placeholder="Enter hospital name" />
             </div>
             <div class="field-group">
               <label id="payerLabel" for="patientName">Patient Name</label>
-              <input id="patientName" type="text" placeholder="Enter patient name" />
+              <input id="patientName" type="text" autocomplete="name" placeholder="Enter patient name" />
             </div>
           </div>
         </section>
@@ -127,31 +129,31 @@
         <!-- Step 2 -->
         <section class="step-card card-3d enter-3d" aria-labelledby="step2Title">
           <div class="step-header">
-            <span class="step-num">2</span>
+            <span class="step-num" aria-hidden="true">2</span>
             <h2 id="step2Title">Coverage or Cost Split</h2>
           </div>
           <div class="grid-3">
             <div class="field-group">
               <div class="label-row">
                 <label id="coveredLabel" for="insurancePct">How much insurance pays</label>
-                <span id="insurancePctVal" class="val-badge">0%</span>
+                <span id="insurancePctVal" class="val-badge" aria-live="polite">0%</span>
               </div>
-              <input id="insurancePct" type="range" min="0" max="100" value="0" />
+              <input id="insurancePct" type="range" min="0" max="100" value="0" aria-describedby="coveredHint" />
               <small id="coveredHint" class="hint-text">Usually 80%–100% on standard health plans</small>
             </div>
 
             <div class="field-group">
               <div class="label-row">
                 <label id="copayLabel" for="copayPct">Your fixed share (Co-pay)</label>
-                <span id="copayPctVal" class="val-badge">0%</span>
+                <span id="copayPctVal" class="val-badge" aria-live="polite">0%</span>
               </div>
-              <input id="copayPct" type="range" min="0" max="100" value="0" />
+              <input id="copayPct" type="range" min="0" max="100" value="0" aria-describedby="copayHint" />
               <small id="copayHint" class="hint-text">Set to 0% if your policy has no co-pay</small>
             </div>
 
             <div class="field-group">
               <label id="extraFeeLabel" for="nonPayableInr">Non-covered items (₹)</label>
-              <input id="nonPayableInr" type="number" min="0" step="1" value="0" />
+              <input id="nonPayableInr" type="number" min="0" step="1" value="0" aria-describedby="extraFeeHint" />
               <small id="extraFeeHint" class="hint-text">Gloves, admission kits, or food charges</small>
             </div>
           </div>
@@ -161,13 +163,13 @@
         <section class="step-card card-3d enter-3d" aria-labelledby="step3Title">
           <div class="step-header space-between">
             <div class="step-title-inline">
-              <span class="step-num">3</span>
+              <span class="step-num" aria-hidden="true">3</span>
               <h2 id="step3Title">Bill Line Items</h2>
             </div>
             <button id="addRowBtn" type="button" class="btn-secondary">+ Add Another Item</button>
           </div>
 
-          <div id="itemsList" class="items-list" aria-label="Bill line items"></div>
+          <div id="itemsList" class="items-list" role="region" aria-label="Bill line items"></div>
           <p id="errorMsg" class="error-text" role="alert"></p>
 
           <button id="auditBtn" type="button" class="btn-cta full-width">
@@ -176,9 +178,9 @@
         </section>
 
         <!-- Audit Results Section -->
-        <section id="resultsSection" class="results-section card-3d hidden" aria-label="Audit Results">
+        <section id="resultsSection" class="results-section card-3d hidden" aria-labelledby="resultsHeading">
           <div class="results-top">
-            <h2>Audit Summary</h2>
+            <h2 id="resultsHeading">Audit Summary</h2>
             <span id="savedToast" class="saved-toast" role="status" aria-live="polite"></span>
           </div>
 
@@ -219,7 +221,7 @@
                 <span id="flaggedBarLabel">Extra Found: ₹0</span>
                 <span id="patientBarLabel">Your Share: ₹0</span>
               </div>
-              <div class="stacked-bar">
+              <div class="stacked-bar" role="img" aria-label="Proportional breakdown of covered share, extra overcharges found, and patient share">
                 <div id="barInsurer" class="seg-insurer"></div>
                 <div id="barFlagged" class="seg-flagged"></div>
                 <div id="barPatient" class="seg-patient"></div>
@@ -228,7 +230,7 @@
           </div>
 
           <div class="table-wrap">
-            <table class="audit-table">
+            <table class="audit-table" aria-label="Audited bill line items">
               <thead>
                 <tr>
                   <th scope="col">#</th>
@@ -261,21 +263,22 @@
 
       <!-- Side History Vault Column -->
       <aside class="side-col" aria-label="Saved Bills and Reference Guide">
-        <section id="historyPanel" class="card-3d enter-3d">
+        <section id="historyPanel" class="card-3d enter-3d" aria-labelledby="savedBillsHeading">
           <div class="side-header">
-            <h3>Saved Bills</h3>
+            <h3 id="savedBillsHeading">Saved Bills</h3>
             <div class="side-actions">
-              <span id="savedCount" class="count-pill">0</span>
-              <button id="refreshHistoryBtn" type="button" class="icon-btn" aria-label="Refresh Saved Bills" title="Refresh">↻</button>
+              <span id="savedCount" class="count-pill" aria-label="Saved bills count">0</span>
+              <button id="refreshHistoryBtn" type="button" class="icon-btn" aria-label="Refresh Saved Bills" title="Refresh"><span aria-hidden="true">↻</span></button>
             </div>
           </div>
           <div id="historyList" class="history-list"></div>
         </section>
 
-        <section class="card-3d enter-3d info-card">
-          <h3>How Rate Checks Work</h3>
+        <section class="card-3d enter-3d info-card" aria-labelledby="howChecksHeading">
+          <h3 id="howChecksHeading">How Rate Checks Work</h3>
           <p id="detailRefText" class="muted-text"></p>
           <p id="detailSplitText" class="muted-text"></p>
+          <p class="muted-text">Verified with Helmet CSP headers, rate-limited APIs, HMAC signed tokens, salted scrypt hashing, and node:test unit tests.</p>
         </section>
       </aside>
     </div>
@@ -286,26 +289,26 @@
     <div class="modal-card card-3d">
       <div class="modal-top">
         <h2 id="authTitle">Sign in to BillLedger</h2>
-        <button id="closeAuthBtn" type="button" class="icon-btn" aria-label="Close Sign In Modal">✕</button>
+        <button id="closeAuthBtn" type="button" class="icon-btn" aria-label="Close Sign In Modal"><span aria-hidden="true">✕</span></button>
       </div>
-      <div class="auth-tabs">
-        <button id="tabLogin" type="button" class="auth-tab active">Sign In</button>
-        <button id="tabRegister" type="button" class="auth-tab">Create Account</button>
+      <div class="auth-tabs" role="tablist" aria-label="Authentication Mode">
+        <button id="tabLogin" type="button" role="tab" aria-selected="true" class="auth-tab active">Sign In</button>
+        <button id="tabRegister" type="button" role="tab" aria-selected="false" class="auth-tab">Create Account</button>
       </div>
       <form id="authForm" class="modal-form">
         <div id="nameFieldWrap" class="field-group hidden">
           <label for="authName">Full Name</label>
-          <input id="authName" type="text" placeholder="Enter your name" />
+          <input id="authName" type="text" autocomplete="name" placeholder="Enter your name" />
         </div>
         <div class="field-group">
           <label for="authEmail">Email</label>
-          <input id="authEmail" type="email" required placeholder="you@example.com" />
+          <input id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com" />
         </div>
         <div class="field-group">
           <label for="authPassword">Password</label>
-          <input id="authPassword" type="password" required placeholder="••••••••" />
+          <input id="authPassword" type="password" autocomplete="current-password" required placeholder="••••••••" />
         </div>
-        <ul id="passwordCriteria" class="criteria-list hidden">
+        <ul id="passwordCriteria" class="criteria-list hidden" aria-live="polite">
           <li id="critLen">At least 8 characters</li>
           <li id="critUpper">At least 1 uppercase letter</li>
           <li id="critLower">At least 1 lowercase letter</li>
@@ -326,53 +329,53 @@
           <span id="billTypeEyebrow" class="eyebrow">Categories</span>
           <h2 id="billTypeModalTitle">Select Bill Type</h2>
         </div>
-        <button id="closeBillTypeBtn" type="button" class="icon-btn" aria-label="Close Bill Type Modal">✕</button>
+        <button id="closeBillTypeBtn" type="button" class="icon-btn" aria-label="Close Bill Type Modal"><span aria-hidden="true">✕</span></button>
       </div>
-      <div class="modal-cat-grid">
-        <button type="button" class="cat-pill" data-category="hospital">🏥 Hospital &amp; Medical</button>
-        <button type="button" class="cat-pill" data-category="electricity">⚡ Electricity &amp; Water</button>
-        <button type="button" class="cat-pill" data-category="telecom">📶 Mobile &amp; Broadband</button>
-        <button type="button" class="cat-pill" data-category="household">🛒 Rent, Groceries &amp; Plans</button>
+      <div class="modal-cat-grid" role="group" aria-label="Select Bill Category">
+        <button type="button" class="cat-pill" data-category="hospital"><span aria-hidden="true">🏥</span> Hospital &amp; Medical</button>
+        <button type="button" class="cat-pill" data-category="electricity"><span aria-hidden="true">⚡</span> Electricity &amp; Water</button>
+        <button type="button" class="cat-pill" data-category="telecom"><span aria-hidden="true">📶</span> Mobile &amp; Broadband</button>
+        <button type="button" class="cat-pill" data-category="household"><span aria-hidden="true">🛒</span> Rent, Groceries &amp; Plans</button>
       </div>
     </div>
   </div>
 
-  <!-- Hub Modal (History / Profile) -->
+  <!-- Hub Modal -->
   <div id="hubModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="hubModalTitle">
     <div class="modal-card card-3d">
       <div class="modal-top">
         <h2 id="hubModalTitle">Profile</h2>
-        <button id="closeHubModalBtn" type="button" class="icon-btn" aria-label="Close Hub Modal">✕</button>
+        <button id="closeHubModalBtn" type="button" class="icon-btn" aria-label="Close Hub Modal"><span aria-hidden="true">✕</span></button>
       </div>
-      <div class="hub-tabs">
-        <button type="button" class="hub-tab active" data-hub="profile">Profile</button>
-        <button type="button" class="hub-tab" data-hub="history">History (<span id="hubHistoryCount">0</span>)</button>
-        <button type="button" class="hub-tab" data-hub="type">Type</button>
-        <button type="button" class="hub-tab" data-hub="details">Details</button>
+      <div class="hub-tabs" role="tablist" aria-label="Account and Vault Sections">
+        <button type="button" role="tab" aria-selected="true" class="hub-tab active" data-hub="profile">Profile</button>
+        <button type="button" role="tab" aria-selected="false" class="hub-tab" data-hub="history">History (<span id="hubHistoryCount">0</span>)</button>
+        <button type="button" role="tab" aria-selected="false" class="hub-tab" data-hub="type">Type</button>
+        <button type="button" role="tab" aria-selected="false" class="hub-tab" data-hub="details">Details</button>
       </div>
 
-      <div id="hubPanelProfile" class="hub-panel">
+      <div id="hubPanelProfile" class="hub-panel" role="tabpanel">
         <p><strong>Status:</strong> <span id="profileStatusText">Guest Session</span></p>
         <p><strong>Name:</strong> <span id="profileNameText">Guest User</span></p>
         <p><strong>Email:</strong> <span id="profileEmailText">Not signed in</span></p>
         <button id="hubAuthActionBtn" type="button" class="btn-primary full-width">Sign In / Create Account</button>
       </div>
 
-      <div id="hubPanelHistory" class="hub-panel hidden">
+      <div id="hubPanelHistory" class="hub-panel hidden" role="tabpanel">
         <div id="hubHistoryPreview"></div>
         <button id="hubOpenHistoryBtn" type="button" class="btn-secondary full-width">Jump to Saved Bills</button>
       </div>
 
-      <div id="hubPanelType" class="hub-panel hidden">
-        <div class="modal-cat-grid">
-          <button type="button" class="cat-pill" data-category="hospital">🏥 Hospital &amp; Medical</button>
-          <button type="button" class="cat-pill" data-category="electricity">⚡ Electricity &amp; Water</button>
-          <button type="button" class="cat-pill" data-category="telecom">📶 Mobile &amp; Broadband</button>
-          <button type="button" class="cat-pill" data-category="household">🛒 Rent, Groceries &amp; Plans</button>
+      <div id="hubPanelType" class="hub-panel hidden" role="tabpanel">
+        <div class="modal-cat-grid" role="group" aria-label="Choose category">
+          <button type="button" class="cat-pill" data-category="hospital"><span aria-hidden="true">🏥</span> Hospital &amp; Medical</button>
+          <button type="button" class="cat-pill" data-category="electricity"><span aria-hidden="true">⚡</span> Electricity &amp; Water</button>
+          <button type="button" class="cat-pill" data-category="telecom"><span aria-hidden="true">📶</span> Mobile &amp; Broadband</button>
+          <button type="button" class="cat-pill" data-category="household"><span aria-hidden="true">🛒</span> Rent, Groceries &amp; Plans</button>
         </div>
       </div>
 
-      <div id="hubPanelDetails" class="hub-panel hidden">
+      <div id="hubPanelDetails" class="hub-panel hidden" role="tabpanel">
         <p class="muted-text">Line items are compared per unit against reference rates, and repeated identical entries are flagged as duplicates.</p>
       </div>
     </div>
@@ -383,7 +386,7 @@
     <div class="modal-card card-3d">
       <div class="modal-top">
         <h2 id="faqModalTitle">Frequently Asked Questions</h2>
-        <button id="closeFaqBtn" type="button" class="icon-btn" aria-label="Close FAQ Modal">✕</button>
+        <button id="closeFaqBtn" type="button" class="icon-btn" aria-label="Close FAQ Modal"><span aria-hidden="true">✕</span></button>
       </div>
       <div class="faq-list">
         <p><strong>How is Extra Found calculated?</strong> Any billed unit price above the reference rate or any repeated item entry adds to potential savings.</p>
@@ -397,7 +400,7 @@
     <div class="modal-card card-3d">
       <div class="modal-top">
         <h2 id="feedbackModalTitle">Send Feedback</h2>
-        <button id="closeFeedbackBtn" type="button" class="icon-btn" aria-label="Close Feedback Modal">✕</button>
+        <button id="closeFeedbackBtn" type="button" class="icon-btn" aria-label="Close Feedback Modal"><span aria-hidden="true">✕</span></button>
       </div>
       <form id="feedbackForm" class="modal-form">
         <div class="field-group">

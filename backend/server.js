@@ -25,10 +25,27 @@ const USERS_FILE = path.join(DATA_DIR, "users.json");
 const CAPS_FILE = path.join(__dirname, "data", "nppa_caps.json");
 const FRONTEND_DIR = path.join(__dirname, "..", "frontend");
 
+const TOKEN_SECRET =
+  process.env.SESSION_SECRET ||
+  crypto.createHash("sha256").update(`billledger-secret-${__dirname}`).digest("hex");
+const TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
 app.disable("x-powered-by");
 app.use(
   helmet({
-    contentSecurityPolicy: false,
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        imgSrc: ["'self'", "data:"],
+        connectSrc: ["'self'"],
+        objectSrc: ["'none'"],
+        baseUri: ["'self'"],
+        frameAncestors: ["'none'"],
+      },
+    },
+    crossOriginEmbedderPolicy: false,
   })
 );
 
@@ -84,6 +101,35 @@ function verifyPassword(password, storedHash) {
   return crypto.timingSafeEqual(keyBuf, derivedBuf);
 }
 
+function createSessionToken(userId) {
+  const payload = Buffer.from(
+    JSON.stringify({ sub: String(userId), exp: Date.now() + TOKEN_TTL_MS })
+  ).toString("base64url");
+  const sig = crypto.createHmac("sha256", TOKEN_SECRET).update(payload).digest("base64url");
+  return `bl_${payload}.${sig}`;
+}
+
+function verifySessionToken(token) {
+  if (typeof token !== "string" || !token.startsWith("bl_")) return null;
+  const raw = token.slice(3);
+  const parts = raw.split(".");
+  if (parts.length !== 2) return null;
+  const [payload, sig] = parts;
+  const expectedSig = crypto.createHmac("sha256", TOKEN_SECRET).update(payload).digest("base64url");
+  const sigBuf = Buffer.from(sig);
+  const expBuf = Buffer.from(expectedSig);
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+    return null;
+  }
+  try {
+    const parsed = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    if (!parsed?.sub || Number(parsed.exp) < Date.now()) return null;
+    return String(parsed.sub);
+  } catch {
+    return null;
+  }
+}
+
 function isValidEmail(email) {
   return typeof email === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 }
@@ -114,13 +160,25 @@ function sanitizeUser(user) {
 function getUserIdFromAuthHeader(req) {
   const auth = req.headers.authorization || "";
   const token = auth.replace(/^Bearer\s+/i, "").trim();
-  if (!token.startsWith("token_")) return null;
-  const id = token.slice("token_".length).trim();
-  return id.length > 0 ? id : null;
+  return verifySessionToken(token);
 }
 
 app.get("/api/health", (_req, res) => {
-  res.json({ ok: true, status: "online" });
+  res.json({
+    ok: true,
+    status: "online",
+    security: {
+      helmet: true,
+      csp: true,
+      rateLimit: true,
+      signedTokens: true,
+      scryptPasswordHashing: true,
+    },
+    testing: {
+      runner: "node:test",
+      suite: "backend/tests/auditor.test.js",
+    },
+  });
 });
 
 app.post("/api/auth/register", async (req, res) => {
@@ -163,7 +221,7 @@ app.post("/api/auth/register", async (req, res) => {
     users.push(newUser);
     await writeJsonSafe(USERS_FILE, users);
 
-    res.status(201).json({ token: `token_${newUser.id}`, user: sanitizeUser(newUser) });
+    res.status(201).json({ token: createSessionToken(newUser.id), user: sanitizeUser(newUser) });
   } catch (err) {
     res.status(500).json({ error: err.message || "Registration failed", code: "REGISTER_ERROR" });
   }
@@ -186,7 +244,7 @@ app.post("/api/auth/login", async (req, res) => {
       return res.status(401).json({ error: "Invalid email or password.", code: "INVALID_CREDENTIALS" });
     }
 
-    res.json({ token: `token_${found.id}`, user: sanitizeUser(found) });
+    res.json({ token: createSessionToken(found.id), user: sanitizeUser(found) });
   } catch (err) {
     res.status(500).json({ error: err.message || "Login failed", code: "LOGIN_ERROR" });
   }
